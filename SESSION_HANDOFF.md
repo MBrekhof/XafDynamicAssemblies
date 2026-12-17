@@ -1,7 +1,20 @@
 # Session Handoff — XafDynamicAssemblies
 
-## Current Status: all 27 Codex-review cards + DATA-007 merged to master (c8895ea, 2026-09-10) and pushed. TODO.md is empty; only `master` exists (both stale branches deleted).
-## Next: nothing queued. Confirm the Review-column cards on the board when convenient; BACKBURNER.md has the future ideas.
+## Current Status: DX-262 (DevExpress 26.1.6 → 26.2.3) done on branch `chore/dx-26.2.3` (7a76671), pushed, NOT merged. Master is unchanged.
+## Next: Martin decides two things on DX-262, then apply + merge:
+1. Icons: (a, recommended) `ImageLoader.UseLegacyIconMapping = true` keeps 26.1 icons; (b) keep the new icon library and give Custom Class/Field/Action/Schema History an `ImageName`, and replace `Action_Import` (Import Schema, invisible in Blazing Dark's icon-only toolbar) and `Actions_EnterGroup` (AIChat), which render no icon.
+2. Merge to master after 1 (recommended), or run the full E2E suite first.
+
+### Session 2026-12-17 — DX-262 upgrade to 26.2.3
+
+- Zero compile breaks. Pins raised to the 26.2.3 nuspec minimums: Roslyn 5.6.0, EF Core 10.0.16, M.E.AI 10.11.1.
+  SEC-002's `System.Security.Cryptography.Xml` override removed (DX now requires ≥10.0.16; the old pin hit NU1605).
+- `AIChatPanel` (tests): 26.2 adds a hidden "Message from Assistant:" h4 per bubble; helpers now read `.dxbl-chatui-message-text`.
+- Verified: build 0 warnings; 58 unit tests; `--updateDatabase` OK; E2E Phase01/02/04/05/10/11-mocked/12 green.
+  Not run: Phase03/06/07/08/09.
+- Review: Mistral Vibe round 1 = 0/0/1 (`docs/reviews/2026-12-17-DX-262/`); the finding is DEAD-001 (Backlog):
+  `Module.ResetForRestart`/`ClearSharedModelManagerCache` have no callers.
+- Screenshots (untracked): `.playwright-mcp/262-light.png`, `262-blazingdark.png`. Docker Desktop was left running.
 
 ### Session 2026-09-09/10 — the fixing spree (loop session, Codex consulted per card)
 
