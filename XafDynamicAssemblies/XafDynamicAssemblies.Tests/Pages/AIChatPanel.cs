@@ -97,21 +97,21 @@ public class AIChatPanel : BasePage
         // GetLastResponseAsync race the content (Test_02/Test_10 read "").
         await Page.WaitForFunctionAsync(
             "args => { const m = document.querySelectorAll(args.sel); " +
-            "return m.length > args.before && m[m.length - 1].innerText.trim().length > 0; }",
-            new { sel = AssistantMessages, before },
+            "return m.length > args.before && " +
+            "(m[m.length - 1].querySelector(args.text)?.innerText ?? '').trim().length > 0; }",
+            new { sel = AssistantMessages, text = MessageText, before },
             new() { Timeout = timeout });
 
         await Page.WaitForTimeoutAsync(500);
     }
 
+    // DX 26.2 puts a visually hidden "<h4>Message from Assistant:</h4>" in every bubble
+    // (DxAIChatMessage.razor), so the bubble's own innerText is never empty: read the text part only.
+    private const string MessageText = ".dxbl-chatui-message-text";
+
     /// <summary>Get the text content of the last assistant message.</summary>
-    public async Task<string> GetLastResponseAsync()
-    {
-        var messages = Page.Locator(AssistantMessages);
-        var count = await messages.CountAsync();
-        if (count == 0) return "";
-        return await messages.Nth(count - 1).InnerTextAsync();
-    }
+    public async Task<string> GetLastResponseAsync() =>
+        (await GetAllResponsesAsync()).LastOrDefault() ?? "";
 
     /// <summary>Get the inner HTML of the last assistant message (for markdown verification).</summary>
     public async Task<string> GetLastResponseHtmlAsync()
@@ -123,15 +123,11 @@ public class AIChatPanel : BasePage
     }
 
     /// <summary>Get text content of all assistant messages.</summary>
-    public async Task<List<string>> GetAllResponsesAsync()
-    {
-        var messages = Page.Locator(AssistantMessages);
-        var count = await messages.CountAsync();
-        var result = new List<string>();
-        for (var i = 0; i < count; i++)
-            result.Add(await messages.Nth(i).InnerTextAsync());
-        return result;
-    }
+    public async Task<List<string>> GetAllResponsesAsync() =>
+        [.. await Page.EvaluateAsync<string[]>(
+            "args => [...document.querySelectorAll(args.sel)]" +
+            ".map(m => m.querySelector(args.text)?.innerText ?? '')",
+            new { sel = AssistantMessages, text = MessageText })];
 
     /// <summary>Get the total number of messages (user + assistant) in the chat.</summary>
     public async Task<int> GetMessageCountAsync() =>
